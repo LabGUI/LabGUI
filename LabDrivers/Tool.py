@@ -73,14 +73,14 @@ else:
 try:
 
     from .utils import INTF_VISA, INTF_SERIAL, INTF_PROLOGIX, INTF_NONE, \
-        INTF_GPIB, PROLOGIX_COM_PORT, PROLOGIX_AUTO, refresh_device_port_list,\
+        INTF_GPIB, PROLOGIX_AUTO, refresh_device_port_list,\
         is_IP_port, PrologixController, LABDRIVER_PACKAGE_NAME,\
         list_serial_ports, list_GPIB_ports
 
 except:
 
     from utils import INTF_VISA, INTF_SERIAL, INTF_PROLOGIX, INTF_NONE, \
-        INTF_GPIB, PROLOGIX_COM_PORT, PROLOGIX_AUTO, refresh_device_port_list,\
+        INTF_GPIB, PROLOGIX_AUTO, refresh_device_port_list,\
         is_IP_port, PrologixController, LABDRIVER_PACKAGE_NAME,\
         list_serial_ports, list_GPIB_ports
 

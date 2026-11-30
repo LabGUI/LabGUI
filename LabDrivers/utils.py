@@ -23,6 +23,8 @@ import sys
 try:
 
     import serial
+    import serial.tools.list_ports
+
     serial_available = True
 
 except ImportError:
@@ -54,10 +56,11 @@ VISA_BACKEND = IOTool.get_visa_backend_setting()
 
 INTF_NONE = 'None'
 
-PROLOGIX_COM_PORT = "COM5" # TODO: make/check dynamic
 # cf section 8.2 of the manual : http://prologix.biz/downloads/PrologixGpibUsbManual-6.0.pdf
 PROLOGIX_AUTO = 'prologix_auto_opt'
 PROLOGIX_BAUD = 115200 # apparently, this is meaningless
+
+IGNORE_SERIAL_OVER_BLUETOOTH = True # Launches faster, bluetooth too slow for real data acquisition and can still be manually selected
 
 PROLOGIX_SEARCH_PORTS = True
 
@@ -101,43 +104,32 @@ def list_GPIB_ports():
         pc = PrologixController()
         #if pc.connection is not None:
         available_ports = available_ports + pc.get_open_gpib_ports()
-#    pc = PrologixController(com_port = PROLOGIX_COM_PORT)
-#    available_ports = available_ports + pc.get_open_gpib_ports()
 
     return available_ports
 
 
-def list_serial_ports(max_port_num=20):
-    """ Lists serial port names from COM1 to COM20 in windows platform and 
-    lists all serial ports on linux platform
+def list_serial_ports():
+    """ Lists all serial COM ports for all platforms.
 
-        :raises EnvironmentError:
-            On unsupported or unknown platforms
+    Ignores all Bluetooth ports which will cause LabGUI to hang. This fix is hacky and documentation on
+
         :returns:
             A list of the serial ports available on the system
     """
-    if sys.platform.startswith('win'):
-        ports = ['COM%s' % (i + 1) for i in range(max_port_num)]
-    elif sys.platform.startswith('linux') or sys.platform.startswith('cygwin'):
-        # this excludes your current terminal "/dev/tty"
-        ports = glob.glob('/dev/tty[A-Za-z]*')
-    elif sys.platform.startswith('darwin'):
-        ports = glob.glob('/dev/tty.*')
-    else:
-        raise EnvironmentError('Unsupported platform')
+    ports = sorted(serial.tools.list_ports.comports())
 
-    result = []
-    for port in ports:
-        try:
-            s = serial.Serial(port, 9600, timeout=0.1)
-            logging.debug("Serial connection established with %s"%port)
-            result.append(str(port))
-            s.close()
+    #for port in ports:
+    #    print("\n".join([f"{d} = {getattr(port, d)}" for d in dir(port) if d[0] != '_' and isinstance(getattr(port, d), str)]))
 
-        except (OSError, serial.SerialException):
-            pass
+    if IGNORE_SERIAL_OVER_BLUETOOTH: # Filter through the ones
+        ports = filter(
+            lambda p: "BTHENUM" not in p.hwid and "Standard Serial over Bluetooth link" not in p.description,
+            ports
+        )
 
-    return result
+    _ = [logging.debug(f"Serial port {port}") for port in ports]
+    return [port.device for port in ports]
+
 
 
 def refresh_device_port_list(debug=False):
