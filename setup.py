@@ -1,128 +1,230 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
+"""
+Created on Jun 17th, 2019
 
-"""The setup script."""
+@author zackorenberg
 
-from setuptools import setup, find_packages
-from unittest import TestLoader
-from setuptools.command.install import install
-from setuptools.command.develop import develop
-import subprocess
+This is designed to setup LabGUI for first use on a system. It will determine what operating system is in use, add optionality to create venv, and will generate a configuration file
+
+"""
+
 import sys
 import os
-from shutil import copyfile, rmtree
-
-os.chdir(os.path.abspath(os.path.dirname(sys.argv[0]))) # needs to be in this directory!
-
-if sys.platform == 'win32':
-    START_FILE = 'StartLabGui.bat'
-    END_FILE = os.path.join('bin','LabGui.bat')
-else:
-    START_FILE = 'StartLabGui.sh'
-    END_FILE = os.path.join('bin','LabGui') # changed from LabGui.sh to LabGui
-
-if 'install' not in sys.argv:
-    try:
-        os.mkdir('bin')
-    except: # already exists
-        pass
-
-    try:
-        with open(END_FILE, 'w+') as f:
-            f.close()
-    except:
-        print(sys.exc_info())
-    QUIET = True
-else:
-    QUIET = False
-
-
-def make_script():
-    # MAKE LAUNCH SCRIPT
-    try:
-        os.mkdir('bin')
-    except:
-        pass
-    copyfile(START_FILE, END_FILE)
-
-with open('README.rst') as readme_file:
-    readme = readme_file.read()
-
-with open('HISTORY.rst') as history_file:
-    history = history_file.read()
-
-requirements = ['Click>=6.0', 'virtualenv']
-
-setup_requirements = []
-
-test_requirements = []
-
-class PostDevelopCommand(develop):
-    """Post-installation for development mode."""
-    def run(self):
-        if QUIET:
-            subprocess.check_call([sys.executable, 'setup_new.py', 'quiet'])
-        else:
-            subprocess.check_call([sys.executable, 'setup_new.py'])
-        make_script()
-        develop.run(self)
-
-class PostInstallCommand(install):
-    """Post-installation for installation mode."""
-    def run(self):
-        if QUIET:
-            subprocess.check_call([sys.executable, 'setup_new.py', 'quiet'])
-        else:
-            subprocess.check_call([sys.executable, 'setup_new.py'])
-        make_script()
-        install.run(self)
-
-def test_suite():
-    return TestLoader().discover('.')
-
-
-setup(
-    author="zackorenberg",
-    author_email='zachary.berkson-korenberg@mail.mcgill.ca',
-    classifiers=[
-        'Development Status :: 4 - Beta',
-        'Intended Audience :: Developers',
-        'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
-        'Natural Language :: English',
-        'Programming Language :: Python :: 3',
-        'Programming Language :: Python :: 3.4',
-        'Programming Language :: Python :: 3.5',
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7'
-    ],
-    description="Modular Gui to perform measurements in a low temperature physics laboratory",
-    #entry_points={
-    #    'console_scripts': [
-    #        'LabGui=%s'+END_FILE,
-    #    ],
-    #},
-    scripts=[os.path.abspath(END_FILE)],
-    install_requires=requirements,
-    license="GNU General Public License v3",
-    long_description=readme + '\n\n' + history,
-    include_package_data=True,
-    keywords='LabGui',
-    name='LabGui',
-    packages=find_packages(include=['LabGui']),
-    setup_requires=setup_requirements,
-    test_suite='test_suite',
-    tests_require=test_requirements,
-    url='https://github.com/labgui/labgui',
-    version='0.3.1',
-    zip_safe=False,
-    cmdclass={
-        'develop': PostDevelopCommand,
-        'install': PostInstallCommand,
-    },
-)
-
+import pip
+import logging
 
 try:
-    rmtree('bin')
-except: # means no postdevelop/install script has been run
-    pass
+    import venv
+    VIRTUALENV_MODULE = True
+except:
+    VIRTUALENV_MODULE = False
+
+import subprocess
+
+UPGRADE = False
+if '--upgrade' in sys.argv or 'upgrade' in sys.argv:
+    UPGRADE = True
+
+QUIET = False
+if 'quiet' in sys.argv or True in ['wheel' in i for i in sys.argv] or True in ['dist' in i for i in sys.argv]:
+    QUIET = True
+    def input(variable):
+        return 'y'
+
+
+
+### pip install for python 3 ###
+def pip_install(package_name):
+    print("Installing "+package_name)
+    if UPGRADE:
+        reqs = subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--upgrade', package_name])
+    else:
+        reqs = subprocess.check_call([sys.executable, '-m', 'pip', 'install', package_name])
+    print(reqs)
+
+#pip_install('scipy')
+#exit(0)
+
+operating_system = sys.platform
+
+CURR_DIR = os.path.abspath(os.curdir)
+#print(CURR_DIR)
+os.chdir(CURR_DIR)
+
+MAIN_FILE = 'LabGui.py'
+
+if operating_system == 'win32':
+    WINDOWS = True
+else:
+    print("Set up is currently not supported on %s. Use at your own discretion."%operating_system)
+    while True:
+        cont = input("Continue? [y/n]:")
+        if cont == 'y':
+            break
+        elif cont == 'n':
+            exit(0)
+        else:
+            print("Invalid selection.")
+    WINDOWS = False
+
+DEBUG = False
+
+if DEBUG:
+    log_lvl = logging.DEBUG
+else:
+    log_lvl = logging.INFO
+
+VENV_CLEAR = True #clears virtual event
+JOIN = os.sep
+
+NEWLINE = '\n'
+
+version_info = sys.version_info
+if version_info.major != 3:
+    print("You must be using python 3. Current version:"+sys.version)
+    exit(1)
+VER = str(version_info.major)+str(version_info.minor)
+
+#print(CURR_DIR)
+#print(os.getcwd())
+if hasattr(os, "fspath") and callable(os.fspath):
+    PYTHON_EXEC = os.fspath(sys.executable)
+else:
+    PYTHON_EXEC = os.path.abspath(sys.executable)
+
+
+print("=== LabGUI setup on "+operating_system+" ===")
+virtual_instructions = []
+virtual_instructions.append("If you wish to use a virtual environment, call the following commands")
+virtual_instructions.append("\t$ cd "+CURR_DIR)
+virtual_instructions.append("\t$ python -m venv venv"+VER)
+
+try: # THE FOLLOWING CHANGE MAKES THIS DYNAMIC REGARDLESS OF OS
+    venv_bin_dir = os.path.relpath(virtualenv.path_locations("venv"+VER, dry_run=True)[-1])
+    if WINDOWS:
+        venv_exec = os.path.join(venv_bin_dir, 'Scripts', "python.exe")
+        venv_activate = os.path.join(venv_bin_dir, 'Scripts', "activate.bat")
+    else:
+        venv_exec = os.path.join(venv_bin_dir, 'Scripts', "python")
+        venv_activate = os.path.join(venv_bin_dir, 'Scripts', "activate")
+except: # INCASE PATH HAS SPACES IN IT
+    if WINDOWS:
+        venv_exec = "venv"+VER+JOIN+"Scripts"+JOIN+"python.exe"
+        venv_activate = "venv"+VER+JOIN+"Scripts"+JOIN+"activate.bat"
+    else:
+        venv_exec = "venv"+VER+JOIN+"bin"+JOIN+"python"
+        venv_activate = "source venv"+VER+JOIN+"bin"+JOIN+"activate"
+# CHANGE COMPLETE
+virtual_instructions.append("Then run this setup file by:")
+virtual_instructions.append("\t$ "+os.path.abspath(os.path.join(CURR_DIR,venv_exec))+" "+os.path.relpath(sys.argv[0]))
+virtual_instructions.append("- or -")
+virtual_instructions.append("\t$ "+venv_activate)
+virtual_instructions.append("\t$ python "+os.path.relpath(sys.argv[0]))
+# check if running in virtual environment #
+if venv_exec in PYTHON_EXEC:
+    print("Using virtual environment venv"+VER)
+else:
+    if os.path.isfile(venv_exec):
+        #print("Activating virtual environment")
+        cont = input("Activate virtual environment located at %s? [y/n]:"%venv_exec)
+        if cont == 'n':
+            VIRTUAL = False
+        else:
+            sys.executable = os.path.abspath(venv_exec)
+            VIRTUAL = True
+    else:
+        while True:
+            cont = input("Automatically generate virtual environment? [y/n]:")
+            if cont == 'n':
+                print("Continuing on "+os.path.dirname(PYTHON_EXEC))
+                VIRTUAL = False
+                print(NEWLINE)
+                for instruction in virtual_instructions:
+                    print(instruction)
+                break
+            elif cont == 'y':
+                if not VIRTUALENV_MODULE:
+                    print("Installing virtualenv")
+                    pip_install('venv')
+                    try:
+                        import venv
+                    except ImportError:
+                        print("Please rerun this script")
+                        exit(0)
+                venv_dir = os.path.join(CURR_DIR,"venv"+VER)
+                venv.create(venv_dir, with_pip=True)
+                # activate virtualenv
+                print(subprocess.check_call([venv_activate]))
+                sys.executable = os.path.abspath(venv_exec)
+                print(sys.executable)
+                VIRTUAL = True
+                break
+            else:
+                print("Invalid response: "+cont)
+
+
+print(NEWLINE)
+if hasattr(os, "fspath") and callable(os.fspath):
+    PYTHON_EXEC = os.fspath(sys.executable)
+else:
+    PYTHON_EXEC = os.path.abspath(sys.executable)
+
+
+print("Current python executable: "+PYTHON_EXEC)
+
+cont = input("Continue? [y/n]:")
+if cont != 'y':
+    exit(0)
+
+print("Installing requirements")
+reqs = []
+requirements = open("requirements.txt",'r')
+reqs = [i.rstrip('\n') for i in requirements.readlines()]
+requirements.close()
+
+installfailures = []
+for i in reqs:
+    try:
+        pip_install(i)
+    except:
+        print("Unable to install %s"%i)
+        installfailures.append(i)
+
+
+print(NEWLINE)
+print("Generating launcher")
+
+LAUNCH_PATH = os.path.join(CURR_DIR, MAIN_FILE)
+if " " in LAUNCH_PATH: # FIX FOR SPACES
+    LAUNCH_PATH = "\""+LAUNCH_PATH+"\""
+if " " in PYTHON_EXEC:
+    PYTHON_EXEC = "\""+PYTHON_EXEC+"\""
+if WINDOWS:
+    launcher = open("StartLabGui.bat",'w+')
+    launcher.write(PYTHON_EXEC + " " + LAUNCH_PATH)
+    launcher.close()
+    LAUNCHER_FILE = 'StartLabGui.bat'
+else:
+    launcher = open("StartLabGui.sh", 'w+')
+    launcher.write("#/bin/sh\n")
+    launcher.write(PYTHON_EXEC + " " + LAUNCH_PATH)
+    launcher.close()
+    LAUNCHER_FILE = 'StartLabGui.sh'
+
+print("Launcher is "+LAUNCHER_FILE)
+
+cont = input("Create config.txt? [y/n]:")
+
+if cont == 'y':
+    import config_generate
+print(NEWLINE)
+if len(installfailures) > 0:
+    print("Failed to install the following python packages:")
+    for i in installfailures:
+        print("\t%s"%i)
+
+cont = input("Setup complete. Launch LabGui? [y/n]")
+if cont == 'y':
+    print("Launching LabGui")
+    subprocess.call([os.path.join(CURR_DIR, LAUNCHER_FILE)])
+
+
