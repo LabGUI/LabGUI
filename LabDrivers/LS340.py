@@ -13,11 +13,9 @@ try:
     from . import Tool
 except:
     import Tool
-import converter_RuOx_U02627 as convT
-#import numpy as np
+import numpy as np
 
-param = {'A': 'K', 'B': 'K', 'C': 'kOhm', 'D': 'kOhm',
-         'C(T)': 'kOhm_to_K', 'D(T)': 'kOhm_to_K'}
+param = {'A': 'K', 'B': 'K', 'C': 'kOhm', 'D': 'kOhm'}
 
 INTERFACE = Tool.INTF_GPIB
 
@@ -46,12 +44,6 @@ class Instrument(Tool.MeasInstr):
                     try:
                         # read in kOhm
                         answer = float(self.ask('SRDG?' + channel))
-                    except ValueError:
-                        answer = self.last_measure[channel]
-                elif param[channel] == 'kOhm_to_K':
-                    try:
-                        answer = round(convT.R_to_T(
-                            float(self.ask('SRDG?' + channel))), 4)
                     except ValueError:
                         answer = self.last_measure[channel]
             else:
