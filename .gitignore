@@ -13,3 +13,15 @@ scratch/*
 LabDrivers/ArduinoUno.py
 scripts/script.py
 config_*
+!config_generate.py
+htmlcov/
+.tox/
+.idea/
+venv*/
+build/
+StartLabGui*
+labgui.egg-info
+bin/
+dist*
+*.dump
+InstrumentsSettings/
